@@ -214,6 +214,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 <script>
 {
 /* ================= utilidades ================= */
+const APP_VERSION='2026-11-28';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>(crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16)}));
@@ -832,6 +833,7 @@ function vAjustes(m){
   <li><b>Android (Chrome):</b> menú ⋮ → <i>Instalar aplicación</i>.</li><li><b>iPhone (Safari):</b> Compartir → <i>Añadir a pantalla de inicio</i>.</li><li><b>Ordenador (Chrome o Edge):</b> icono de instalar en la barra de direcciones.</li></ol></div>
  <div class="card"><h3>Importar datos</h3><p class="small mute">Pega aquí los datos exportados desde la versión anterior de la app (botón «Exportar datos»). Sustituyen a los que tengas ahora.</p>
   <textarea id="imp" placeholder='{"routines":[…]}' style="min-height:110px;font-family:monospace;font-size:13px"></textarea><div class="row" style="margin-top:8px"><button class="pri" id="impb">Importar</button><span class="small mute" id="impm"></span></div></div>
+ <div class="card"><h3>Versión</h3><p class="small mute">Versión de la app: <b>${APP_VERSION}</b>. Se actualiza sola al abrirla.</p></div>
  <div class="card"><h3>Copia de seguridad</h3><p class="small mute">Descarga todos tus datos en un archivo. Guárdalo de vez en cuando: el plan gratuito de Supabase no hace copias automáticas.</p><button id="expb">Descargar mis datos</button></div>
  </div>`;
  m.querySelector('#out').onclick=async()=>{await sb.auth.signOut();try{localStorage.removeItem(cacheKey())}catch(e){}location.hash='';location.reload()};
@@ -873,7 +875,9 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user&&!di
 addEventListener('online',()=>{if(dirty)flush()});
 addEventListener('hashchange',route);
 route();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+if('serviceWorker' in navigator){const hadCtrl=!!navigator.serviceWorker.controller;let reloaded=false;
+ navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})})}).catch(()=>{});
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadCtrl&&!reloaded&&!dirty&&!document.querySelector('.ov,.ed')){reloaded=true;location.reload()}})}
 }
 </script>
 </body>
