@@ -1,6 +1,6 @@
 // Service worker: permite instalar la app y abrirla rápido.
 // Los datos se piden siempre en directo a Supabase (aquí no se guardan).
-const VERSION = 'mi-progreso-v3';
+const VERSION = 'mi-progreso-v4';
 const ARCHIVOS = ['./', 'index.html', 'manifest.webmanifest', 'body.txt',
   'vendor/supabase-2.119.0.js', 'vendor/three-0.149.0.min.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon.png'];

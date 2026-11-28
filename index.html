@@ -120,6 +120,8 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .wv{font:800 20px "Barlow Condensed",sans-serif}
 .donechip2{flex:none;font-size:13px;font-weight:700;color:#1f9d55;background:light-dark(#e7f6ec,#163322);border-radius:99px;padding:4px 10px}
 #thb{font-size:18px}
+.soloh{flex:none;font-size:12px;font-weight:700;color:var(--blue);background:var(--blue2);border-radius:99px;padding:4px 10px;margin-right:4px}
+.ovl{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;background:var(--blue2);border-radius:12px;padding:8px 12px}
 .themes{display:flex;gap:6px;flex-wrap:wrap}.themes button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .rcar{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px calc(50% - 150px) 16px;margin:0 calc(-1*max(4vw,14px));scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .rcar::-webkit-scrollbar{display:none}
@@ -214,7 +216,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 <script>
 {
 /* ================= utilidades ================= */
-const APP_VERSION='2026-11-28';
+const APP_VERSION='2026-11-28.2';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>(crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16)}));
@@ -294,7 +296,7 @@ const CCOL={'Natación':'#2563d9','Correr':'#e8562a','Bici':'#1f9d55','Caminar':
 
 /* ================= estado y almacenamiento ================= */
 const DEFCATS=[{id:'gym',name:'Gimnasio',color:'#d63b26'},{id:'cardio',name:'Cardio',color:'#2563d9'},{id:'rest',name:'Descanso',color:'#8a8d93'},{id:'other',name:'Otro',color:'#7a4fd0'}];
-const blank=()=>({v:1,updated:0,profile:{sex:'h',goal:null,height:null},categories:DEFCATS.slice(),template:{},days:{},plans:[],activePlan:null,trained:{},routines:[],logs:[],bodyweight:[],cardio:[],catalog:{},photos:[],cardioTypes:CTYPES.slice()});
+const blank=()=>({v:1,updated:0,profile:{sex:'h',goal:null,height:null},categories:DEFCATS.slice(),template:{},days:{},plans:[],activePlan:null,trained:{},hoyCambios:{},routines:[],logs:[],bodyweight:[],cardio:[],catalog:{},photos:[],cardioTypes:CTYPES.slice()});
 
 const SB_URL='https://lsjvizihvdmkusypvlei.supabase.co',SB_KEY='sb_publishable_zdXKLvVFAAjrdxQiW4awng_RB5AZlKb';
 const sb=window.supabase.createClient(SB_URL,SB_KEY);
@@ -314,8 +316,9 @@ function toRows(st){const R={};ORDER.forEach(t=>R[t]=[]);
  st.bodyweight.forEach(b=>R.dep_peso_corporal.push({fecha:b.date,kg:+b.kg}));
  (st.plans||[]).forEach((p,i)=>R.dep_planes.push({id:p.id,nombre:p.name,dias:p.days||{},activo:p.id===st.activePlan,orden:i}));
  Object.keys(st.trained||{}).forEach(d=>R.dep_entrenado.push({fecha:d}));
- R.dep_perfil.push({sexo:st.profile.sex==='m'?'m':'h',peso_objetivo:numN(st.profile.goal),ajustes:{categories:st.categories,cardioTypes:st.cardioTypes,catalog:st.catalog,nmv:st.nmv||0}});
+ R.dep_perfil.push({sexo:st.profile.sex==='m'?'m':'h',peso_objetivo:numN(st.profile.goal),ajustes:{categories:st.categories,cardioTypes:st.cardioTypes,catalog:st.catalog,nmv:st.nmv||0,hoyCambios:pruneHoy(st.hoyCambios)}});
  return R}
+function pruneHoy(h){const o={},lim=addD(today(),-14);for(const d in (h||{}))if(d>=lim)o[d]=h[d];return o}
 function indexRows(R){const o={};for(const t in R){o[t]={};for(const r of R[t])o[t][keyOf(t,r)]=JSON.stringify(r)}return o}
 function commit(){S.updated=Date.now();lsSet();if(user&&synced){dirty=true;clearTimeout(saveT);saveT=setTimeout(flush,700)}render()}
 async function flush(){if(saving||!dirty||!user||!synced)return;saving=true;dirty=false;setSync('Guardando…');
@@ -332,7 +335,7 @@ async function loadAll(quiet){if(!user)return;if(!quiet)setSync('Cargando…');
  const tabs=['dep_perfil','dep_rutinas','dep_ejercicios','dep_registros','dep_cardio','dep_peso_corporal','dep_planes','dep_entrenado'];
  try{const res=await Promise.all(tabs.map(t=>sb.from(t).select('*').limit(10000)));const err=res.find(r=>r.error);if(err)throw err.error;
   const [pf,ru,ej,rg,ca,pc,pl,en]=res.map(r=>r.data);const s=blank();
-  if(pf[0]){s.profile.sex=pf[0].sexo;s.profile.goal=pf[0].peso_objetivo;const a=pf[0].ajustes||{};if(a.categories)s.categories=a.categories;if(a.cardioTypes)s.cardioTypes=a.cardioTypes;if(a.catalog)s.catalog=a.catalog;s.nmv=a.nmv||0}
+  if(pf[0]){s.profile.sex=pf[0].sexo;s.profile.goal=pf[0].peso_objetivo;const a=pf[0].ajustes||{};if(a.categories)s.categories=a.categories;if(a.cardioTypes)s.cardioTypes=a.cardioTypes;if(a.catalog)s.catalog=a.catalog;if(a.hoyCambios)s.hoyCambios=a.hoyCambios;s.nmv=a.nmv||0}
   else s.nmv=1;
   s.routines=ru.sort((x,y)=>x.orden-y.orden).map(r=>({id:r.id,name:r.nombre,note:r.nota||'',exercises:ej.filter(e=>e.rutina_id===r.id).sort((x,y)=>x.orden-y.orden).map(e=>({id:e.id,name:e.nombre,groups:e.grupos||[],sets:e.series??'',reps:e.reps??'',notes:e.notas||'',bw:e.peso_corporal,std:e.estandar}))}));
   s.logs=rg.map(l=>({id:l.id,date:l.fecha,ex:l.ejercicio,w:l.peso??'',reps:l.reps??'',sets:l.series??'',bw:l.peso_corporal}));
@@ -351,7 +354,7 @@ function remapIds(d){const map={};const isU=x=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f
  const oldActive=d.activePlan;(d.plans||[]).forEach(p=>{const o=p.id;p.id=nid(o);Object.values(p.days||{}).forEach(list=>(list||[]).forEach(e=>{if(e.routineId)e.routineId=map[e.routineId]||e.routineId}))});
  if(oldActive)d.activePlan=map[oldActive]||oldActive;return d}
 function importData(d){d=remapIds(JSON.parse(JSON.stringify(d)));const s=blank();
- ['profile','categories','routines','logs','bodyweight','cardio','catalog','plans','activePlan','trained','cardioTypes','nmv','template'].forEach(k=>{if(d[k]!=null)s[k]=d[k]});
+ ['profile','categories','routines','logs','bodyweight','cardio','catalog','plans','activePlan','trained','hoyCambios','cardioTypes','nmv','template'].forEach(k=>{if(d[k]!=null)s[k]=d[k]});
  s.profile=Object.assign(blank().profile,s.profile||{});s.logs=(s.logs||[]).filter(l=>l.date);s.cardio=(s.cardio||[]).filter(c=>c.date&&+c.km>0);
  S=s;if(!S.plans||!S.plans.length){S.plans=[];ensurePlans();S.plans.forEach(p=>p.id=uid());S.activePlan=S.plans[0].id}
  migrate();commit();toast('Datos importados')}
@@ -550,22 +553,64 @@ function vHoy(m){
  m.querySelectorAll('[data-ct]').forEach(b=>b.onclick=()=>{const tx=norm(b.dataset.ct);cardioPreset=S.cardioTypes.find(c=>tx.includes(norm(c)))||null;location.hash='#rutinas-cardio'});
  const hf=m.querySelector('#hfull');if(hf)hf.onclick=()=>{logDate=t};
  const box=m.querySelector('#hx');if(!R){box.innerHTML='<div class="empty">Elige una rutina para ver sus ejercicios.</div>';return}
- if(!R.exercises.length){box.innerHTML='<div class="empty">Esta rutina no tiene ejercicios todavía.</div>';return}
- box.innerHTML=R.exercises.map((e,i)=>{const key=R.id+'|'+norm(e.name);const todayL=S.logs.find(l=>l.date===t&&norm(l.ex)===norm(e.name));
+ const ov=hoyOv(t,R.id,false);const list=effList(R,ov);
+ const ovLine=ov&&(ov.rm.length||ov.add.length)?`<div class="ovl small"><span><b>Cambios solo para hoy:</b> ${[...ov.add.map(a=>'+ '+esc(a.name)),...ov.rm.map(n=>'− '+esc((R.exercises.find(e=>norm(e.name)===n)||{name:n}).name))].join(' · ')}</span><button class="ghost small" id="hrs">Volver a la rutina original</button></div>`:'';
+ if(!list.length){box.innerHTML=ovLine+'<div class="empty">No hay ejercicios para hoy.</div><button id="hadd" class="addact" style="width:100%">+ Añadir ejercicio</button>';bindHoyEdit(box,R,t);return}
+ box.innerHTML=ovLine+list.map((e,i)=>{const key=R.id+'|'+norm(e.name);const todayL=S.logs.find(l=>l.date===t&&norm(l.ex)===norm(e.name));
   const ls=lastSession(e.name);const prev=ls&&ls.date===t?ls.prev&&{logs:ls.prev,date:ls.prev[0].date}:ls;const top=prev?prev.logs.reduce((a,b)=>e1rm(b)>e1rm(a)?b:a):null;
   const src=drafts[key]||(todayL?{w:+todayL.w||0,reps:+todayL.reps||0,sets:+todayL.sets||1}:top?{w:+top.w||0,reps:+top.reps||0,sets:+top.sets||1}:{w:0,reps:parseInt(e.reps)||8,sets:parseInt(e.sets)||3});
   drafts[key]=src;const d=splitW(src.w);
-  return `<div class="exc hx" data-key="${esc(key)}" data-i="${i}"><div class="exh"><div><div class="exn">${esc(e.name)}</div><div class="cm">${top?`Última vez (${esc(fmtD(prev.date))}): <b>${esc(wTxt(top))} × ${esc(top.reps)}</b> · ${esc(top.sets||'—')} series`:'Sin registros anteriores'}${e.sets||e.reps?` · objetivo ${esc(e.sets||'—')} × ${esc(e.reps||'—')}`:''}</div></div>${todayL?'<span class="donechip2">✓ Hoy</span>':''}</div>
+  return `<div class="exc hx" data-key="${esc(key)}" data-i="${i}"><div class="exh"><div><div class="exn">${esc(e.name)}</div><div class="cm">${top?`Última vez (${esc(fmtD(prev.date))}): <b>${esc(wTxt(top))} × ${esc(top.reps)}</b> · ${esc(top.sets||'—')} series`:'Sin registros anteriores'}${e.sets||e.reps?` · objetivo ${esc(e.sets||'—')} × ${esc(e.reps||'—')}`:''}</div></div>${e._hoy?'<span class="soloh">Solo hoy</span>':''}${todayL?'<span class="donechip2">✓ Hoy</span>':''}</div>
    <div class="pick"><div class="pg"><small>${e.bw?'Lastre (kg)':'Peso (kg)'}</small><div class="whs">${wheel('d0',DIG,d[0],'Centenas').replace('class="wh"','class="wh" data-i0="'+d[0]+'"')}${wheel('d1',DIG,d[1],'Decenas').replace('class="wh"','class="wh" data-i0="'+d[1]+'"')}${wheel('d2',DIG,d[2],'Unidades').replace('class="wh"','class="wh" data-i0="'+d[2]+'"')}${wheel('dd',DEC,d[3],'Medio kilo').replace('class="wh"','class="wh dec" data-i0="'+d[3]+'"')}</div><b class="wv">${esc(fmtKg(src.w))}</b></div>
     <div class="pg"><small>Reps</small><div class="whs">${wheel('r',REPS,Math.min(30,src.reps),'Repeticiones').replace('class="wh"','class="wh wide" data-i0="'+Math.min(30,src.reps)+'"')}</div></div>
     <div class="pg"><small>Series</small><div class="whs">${wheel('s',SETS,Math.max(0,Math.min(9,src.sets-1)),'Series').replace('class="wh"','class="wh wide" data-i0="'+Math.max(0,Math.min(9,src.sets-1))+'"')}</div></div></div>
-   <div class="row"><button class="pri hsv" style="flex:1">${todayL?'Actualizar':'Guardar'}</button>${todayL?'<button class="ghost hdl">Borrar de hoy</button>':''}</div></div>`}).join('');
- box.querySelectorAll('.hx').forEach(card=>{const key=card.dataset.key,e=R.exercises[+card.dataset.i];const dr=drafts[key];const d=splitW(dr.w);
+   <div class="row"><button class="pri hsv" style="flex:1">${todayL?'Actualizar':'Guardar'}</button>${todayL?'<button class="ghost hdl">Borrar de hoy</button>':''}<button class="ghost hrm" title="Quitar este ejercicio">Quitar</button></div></div>`}).join('')+'<button id="hadd" class="addact" style="width:100%;min-height:52px">+ Añadir ejercicio</button>';
+ bindHoyEdit(box,R,t,list);
+ box.querySelectorAll('.hx').forEach(card=>{const key=card.dataset.key,e=list[+card.dataset.i];const dr=drafts[key];const d=splitW(dr.w);
   bindWheels(card,(id,k)=>{if(id[0]==='d'){const idx={d0:0,d1:1,d2:2,dd:3}[id];d[idx]=k;dr.w=joinW(d);card.querySelector('.wv').textContent=fmtKg(dr.w)}else if(id==='r')dr.reps=k;else if(id==='s')dr.sets=k+1});
   card.querySelector('.hsv').onclick=()=>{if(!dr.reps){toast('Indica las repeticiones');return}let l=S.logs.find(x=>x.date===t&&norm(x.ex)===norm(e.name));
    if(l){l.w=dr.w;l.reps=dr.reps;l.sets=dr.sets;l.bw=!!e.bw}else S.logs.push({id:uid(),date:t,ex:e.name,w:dr.w,reps:dr.reps,sets:dr.sets,bw:!!e.bw});
    delete drafts[key];commit();toast(e.name+': '+fmtKg(dr.w)+' × '+dr.reps)};
   const del=card.querySelector('.hdl');if(del)del.onclick=()=>ask('¿Borrar el registro de hoy de «'+e.name+'»?',()=>{S.logs=S.logs.filter(x=>!(x.date===t&&norm(x.ex)===norm(e.name)));delete drafts[key];commit()})})}
+
+
+/* ---------- cambios de ejercicios en Hoy ---------- */
+function hoyOv(t,rid,create){S.hoyCambios=S.hoyCambios||{};const d=S.hoyCambios[t];let o=d&&d[rid];if(!o&&create){S.hoyCambios[t]=S.hoyCambios[t]||{};o=S.hoyCambios[t][rid]={rm:[],add:[]}}return o||null}
+function cleanOv(t,rid){const d=S.hoyCambios&&S.hoyCambios[t];if(d&&d[rid]&&!d[rid].rm.length&&!d[rid].add.length){delete d[rid];if(!Object.keys(d).length)delete S.hoyCambios[t]}}
+function effList(R,ov){const rm=new Set(ov?ov.rm:[]);return [...R.exercises.filter(e=>!rm.has(norm(e.name))),...(ov?ov.add.map(a=>({...a,_hoy:true})):[])]}
+function scopeAsk(title,detail,R,onToday,onRoutine){const md=modal(`<h3>${esc(title)}</h3><p class="small mute" style="margin:0">${esc(detail)}</p>
+ <div class="grid" style="gap:8px"><button id="sc1" style="justify-content:flex-start;text-align:left;min-height:56px;padding:8px 14px"><b>Solo hoy</b><br><span class="small mute">La rutina «${esc(R.name)}» no cambia</span></button>
+ <button id="sc2" class="pri" style="text-align:left;min-height:56px;padding:8px 14px"><b>En la rutina «${esc(R.name)}»</b><br><span class="small" style="opacity:.85">Se mantiene para las próximas veces</span></button></div>
+ <div class="row" style="justify-content:flex-end"><button class="ghost" data-close>Cancelar</button></div>`);
+ md.el.querySelector('#sc1').onclick=()=>{md.close();onToday()};md.el.querySelector('#sc2').onclick=()=>{md.close();onRoutine()}}
+function bindHoyEdit(box,R,t,list){
+ const rs=box.querySelector('#hrs');if(rs)rs.onclick=()=>{if(S.hoyCambios&&S.hoyCambios[t]){delete S.hoyCambios[t][R.id];cleanOv(t,R.id)}commit()};
+ box.querySelectorAll('.hx').forEach(card=>{const b=card.querySelector('.hrm');if(!b)return;const e=list[+card.dataset.i];
+  b.onclick=()=>{const logged=S.logs.some(l=>l.date===t&&norm(l.ex)===norm(e.name));const extra=logged?' Lo que ya has registrado hoy de este ejercicio se conserva.':'';
+   if(e._hoy){const ov=hoyOv(t,R.id,false);ov.add=ov.add.filter(a=>norm(a.name)!==norm(e.name));cleanOv(t,R.id);commit();toast('Quitado de hoy');return}
+   scopeAsk('¿Quitar «'+e.name+'»?','Elige si lo quitas solo del entrenamiento de hoy o también de la rutina.'+extra,R,
+    ()=>{const ov=hoyOv(t,R.id,true);if(!ov.rm.includes(norm(e.name)))ov.rm.push(norm(e.name));commit();toast('Quitado solo de hoy')},
+    ()=>{R.exercises=R.exercises.filter(x=>norm(x.name)!==norm(e.name));const ov=hoyOv(t,R.id,false);if(ov){ov.rm=ov.rm.filter(n=>n!==norm(e.name));cleanOv(t,R.id)}commit();toast('Quitado de la rutina «'+R.name+'»')})}});
+ const ad=box.querySelector('#hadd');if(ad)ad.onclick=()=>addExToday(R,t,list||[])}
+function addExToday(R,t,list){const known=[...new Set([...S.routines.flatMap(r=>r.exercises.map(e=>e.name)),...S.logs.map(l=>l.ex),...Object.values(S.catalog||{}).map(c=>c.name)])].filter(Boolean).sort((a,b)=>a.localeCompare(b,'es'));
+ const sel=new Set();
+ const md=modal(`<div class="row between"><h3>Añadir ejercicio</h3><button class="ghost ico" data-close aria-label="Cerrar">✕</button></div>
+ <label>Ejercicio<input id="ane" list="anl" placeholder="Escribe o elige uno que ya hayas hecho" autocomplete="off"></label><datalist id="anl">${known.map(k=>`<option value="${esc(k)}">`).join('')}</datalist>
+ <div><b class="small">Grupo muscular</b><div class="chips" id="ang" style="margin-top:6px"></div></div>
+ <div class="row"><label style="flex:1">Series<input id="ans" inputmode="numeric" placeholder="3"></label><label style="flex:1">Repeticiones<input id="anr" placeholder="10-8"></label></div>
+ <label style="display:flex;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" id="anb" style="width:22px;min-height:22px"> Se hace con el peso corporal</label>
+ <div class="row" style="justify-content:flex-end"><button data-close>Cancelar</button><button class="pri" id="anok">Añadir</button></div>`);
+ const q=x=>md.el.querySelector(x);
+ const chips=()=>{q('#ang').innerHTML=MUSCLES.map(x=>`<button class="chip${sel.has(x[0])?' on':''}" data-g="${x[0]}"><i style="background:${x[2]}"></i>${x[1]}</button>`).join('');q('#ang').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{sel.has(b.dataset.g)?sel.delete(b.dataset.g):sel.add(b.dataset.g);chips()})};chips();
+ q('#ane').oninput=()=>{const inf=exInfo(q('#ane').value);if(inf&&inf.groups&&inf.groups.length){sel.clear();inf.groups.forEach(g=>sel.add(g));chips();q('#anb').checked=!!inf.bw;if(inf.sets&&!q('#ans').value)q('#ans').value=inf.sets;if(inf.reps&&!q('#anr').value)q('#anr').value=inf.reps}};
+ q('#ane').focus();
+ q('#anok').onclick=()=>{const name=q('#ane').value.trim();if(!name){q('#ane').focus();return}
+  if(list.some(e=>norm(e.name)===norm(name))){toast('Ese ejercicio ya está en el entrenamiento de hoy');return}
+  const ex={id:uid(),name,groups:[...sel],sets:q('#ans').value.trim(),reps:q('#anr').value.trim(),notes:'',bw:q('#anb').checked};md.close();
+  scopeAsk('¿Añadir «'+name+'»?','Elige si lo añades solo al entrenamiento de hoy o también a la rutina.',R,
+   ()=>{const ov=hoyOv(t,R.id,true);if(ov.rm.includes(norm(name))&&R.exercises.some(e=>norm(e.name)===norm(name)))ov.rm=ov.rm.filter(n=>n!==norm(name));else ov.add.push(ex);cleanOv(t,R.id);if(ex.groups.length)S.catalog[norm(name)]={name,groups:ex.groups,bw:ex.bw};commit();toast('Añadido solo para hoy')},
+   ()=>{const ov=hoyOv(t,R.id,false);if(ov){ov.rm=ov.rm.filter(n=>n!==norm(name));ov.add=ov.add.filter(a=>norm(a.name)!==norm(name));cleanOv(t,R.id)}
+    if(!R.exercises.some(e=>norm(e.name)===norm(name)))R.exercises.push(ex);S.catalog[norm(name)]={name,groups:ex.groups,bw:ex.bw};commit();toast('Añadido a la rutina «'+R.name+'»')})}}
 
 /* ---------- horario / calendario ---------- */
 const evL=e=>{const c=catOf(e.cat).name;return e.text&&norm(e.text)!==norm(c)?c+': '+e.text:c};
